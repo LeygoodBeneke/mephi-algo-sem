@@ -1,0 +1,66 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.heroes_task'
+version = '1.0.0'
+
+// Библиотека с интерфейсами задания (com.battle.heroes.*) — локальный jar из libs/
+dependencies {
+    implementation files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Исходники лежат в src/ и test/ (как в выданном шаблоне), а не в src/main/java
+sourceSets {
+    main {
+        java { srcDirs = ['src'] }
+        resources { srcDirs = [] }
+    }
+    test {
+        java { srcDirs = ['test'] }
+        resources { srcDirs = [] }
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+}
+
+// Готовый jar для игры (только основные классы: загрузчик игры читает каждый .class из jar)
+jar {
+    archiveFileName = 'heroes_student_task.jar'
+    manifest {
+        attributes 'Implementation-Title': 'Heroes student task', 'Implementation-Version': project.version
+    }
+}
+
+// `gradle release` — собрать jar и положить его копию в release/ (этот каталог хранится в репозитории)
+tasks.register('release', Copy) {
+    group = 'build'
+    description = 'Builds the game jar and copies it to release/.'
+    dependsOn tasks.jar
+    from(tasks.jar)
+    into(layout.projectDirectory.dir('release'))
+}
